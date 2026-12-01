@@ -1,0 +1,208 @@
+\documentclass[11pt, a4paper]{article}
+
+% ==========================================
+% CONFIGURACIÓN DE PÁGINA
+% ==========================================
+\usepackage[a4paper, margin=2.5cm]{geometry}
+
+% ==========================================
+% TIPOGRAFÍA Y CONFIGURACIÓN DE IDIOMA
+% COMPILADOR: XeLaTeX
+% ==========================================
+\usepackage{fontspec}
+\usepackage[spanish]{babel}
+
+\setmainfont{Noto Sans}
+\setmonofont{Noto Sans Mono}
+
+% ==========================================
+% MATEMÁTICAS
+% ==========================================
+\usepackage{amsmath}
+\usepackage{amssymb}
+
+% ==========================================
+% TABLAS Y LISTAS
+% ==========================================
+\usepackage{booktabs}
+\usepackage{enumitem}
+
+\setlist[itemize]{
+    label=\textbullet,
+    leftmargin=*
+}
+
+% ==========================================
+% COLORES
+% ==========================================
+\usepackage{xcolor}
+
+\definecolor{ieeeblue}{RGB}{0, 98, 155}
+\definecolor{codebg}{RGB}{245, 247, 250}
+\definecolor{codegray}{RGB}{100, 116, 139}
+\definecolor{codegreen}{RGB}{22, 101, 52}
+\definecolor{codepurple}{RGB}{107, 33, 168}
+
+% ==========================================
+% BLOQUES DE CÓDIGO
+% ==========================================
+\usepackage{listings}
+
+\lstset{
+    backgroundcolor=\color{codebg},
+    commentstyle=\color{codegreen}\itshape,
+    keywordstyle=\color{ieeeblue}\bfseries,
+    numberstyle=\tiny\color{codegray},
+    stringstyle=\color{codepurple},
+    basicstyle=\ttfamily\footnotesize,
+    breakatwhitespace=false,
+    breaklines=true,
+    captionpos=b,
+    keepspaces=true,
+    numbers=left,
+    numbersep=6pt,
+    showspaces=false,
+    showstringspaces=false,
+    showtabs=false,
+    tabsize=4,
+    frame=single,
+    rulecolor=\color{codegray!40}
+}
+
+% ==========================================
+% HIPERVÍNCULOS
+% ==========================================
+\usepackage[
+    colorlinks=true,
+    linkcolor=ieeeblue,
+    urlcolor=ieeeblue,
+    citecolor=ieeeblue
+]{hyperref}
+
+\title{\textcolor{ieeeblue}{\textbf{Análisis y Diseño de Algoritmos Paralelos}}\\[0.3em]
+\large Metodología de Transformación Secuencial a Paralela según Estándares IEEE}
+\author{Investigación Técnica en Computación Paralela y Distribuida}
+\date{}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+\noindent El diseño y análisis de algoritmos paralelos consiste en descomponer un problema computacional en subproblemas independientes para ejecutarlos simultáneamente en múltiples procesadores, evaluando su eficiencia mediante métricas de trabajo total ($W$) y longitud de camino crítico o \textit{span} ($S$). De acuerdo con los fundamentos establecidos en las publicaciones de IEEE (\textit{IEEE Transactions on Parallel and Distributed Systems} y el \textit{IEEE Technology Navigator}), la transformación de un algoritmo secuencial a uno paralelo requiere identificar dependencias de datos y aplicar modelos formales de diseño. Este documento presenta la metodología formal de diseño paralelo, sus métricas de complejidad y un caso de estudio práctico sobre la multiplicación de matrices densas con su implementación asociada en C++ y OpenMP.
+\end{abstract}
+
+\section{Metodología de Diseño y Análisis (Estándar IEEE)}
+
+Para convertir un algoritmo secuencial en paralelo se emplea comúnmente la \textbf{metodología PCAM} (\textit{Particionamiento, Comunicación, Aglomeración y Mapeo}) junto con el modelo formal de \textbf{análisis Trabajo-Span}:
+
+\begin{itemize}
+    \item \textbf{Particionamiento:} Dividir tanto los datos como el cómputo en tareas elementales de granularidad fina mediante descomposición de dominio o descomposición funcional.
+    \item \textbf{Comunicación y Dependencias:} Identificar qué datos necesitan intercambiar las tareas entre sí. Las dependencias de lectura y escritura determinan qué partes del algoritmo deben mantener un orden secuencial estricto.
+    \item \textbf{Aglomeración y Mapeo:} Agrupar tareas finas en bloques mayores para reducir la sobrecarga (\textit{overhead}) de comunicación y sincronización, asignándolas de forma equilibrada a los núcleos o procesadores físicos disponibles.
+\end{itemize}
+
+\subsection{Métricas de Complejidad y Rendimiento}
+
+La evaluación formal de un algoritmo paralelo se sustenta en tres indicadores fundamentales:
+
+\begin{itemize}
+    \item \textbf{Trabajo ($W$):} Número total de operaciones elementales realizadas por todos los procesadores. Para que un algoritmo paralelo sea considerado \textit{eficiente en trabajo}, su complejidad $W$ debe ser asintóticamente equivalente a la del mejor algoritmo secuencial conocido ($T_1$).
+    \item \textbf{Span ($S$ o $T_\infty$):} La cadena más larga de operaciones dependientes que no pueden paralelizarse, determinando el tiempo mínimo de ejecución incluso con un número infinito de procesadores.
+    \item \textbf{Aceleración (\textit{Speedup}):} Se define como $S_p = T_1 / T_p$, donde $T_p$ es el tiempo de ejecución con $P$ procesadores. Está acotada teóricamente por el paralelismo máximo ($W / S$) y, en la práctica, por la fracción estrictamente secuencial del programa según la Ley de Amdahl.
+\end{itemize}
+
+\section{Caso de Estudio: Multiplicación de Matrices Densas}
+
+La multiplicación de dos matrices cuadradas densas $A$ y $B$ de dimensión $N \times N$ para obtener una matriz resultante $C = A \times B$ constituye uno de los problemas canónicos en la literatura de IEEE para ilustrar el \textbf{paralelismo de datos}.
+
+\subsection{Análisis del Algoritmo Secuencial}
+
+En su formulación clásica, el cálculo de cada elemento $C_{i,j}$ requiere efectuar el producto punto de la fila $i$ de la matriz $A$ por la columna $j$ de la matriz $B$:
+
+\begin{equation}
+    C_{i,j} = \sum_{k=0}^{N-1} A_{i,k} \cdot B_{k,j} \quad \forall \, i, j \in \{0, 1, \dots, N-1\}
+\end{equation}
+
+\begin{itemize}
+    \item \textbf{Complejidad temporal:} $T_1 = O(N^3)$, ejecutada mediante tres bucles anidados sobre los índices $i$, $j$ y $k$.
+    \item \textbf{Cuello de botella:} Aunque los $N^2$ elementos de la matriz resultante $C$ son matemáticamente independientes entre sí, una arquitectura secuencial los calcula uno por uno, desaprovechando los múltiples núcleos de procesamiento disponibles.
+\end{itemize}
+
+\subsection{Transformación a Paralelo}
+
+\begin{itemize}
+    \item \textbf{Eliminación de dependencias:} El bucle externo (sobre las filas $i$) carece de dependencias de escritura entre iteraciones, ya que cada hilo escribe exclusivamente en una fila distinta de $C$, mientras que las matrices $A$ y $B$ se acceden únicamente en modo de lectura.
+    \item \textbf{Estrategia de diseño:} Se aplica una \textbf{descomposición por bloques de filas} (\textit{Rowwise Block-Striped Decomposition}) bajo un modelo de memoria compartida utilizando el estándar OpenMP. Si se dispone de $P$ procesadores, cada hilo calcula $N/P$ filas completas de forma simultánea.
+    \item \textbf{Complejidad paralela:} El trabajo total permanece en $W = O(N^3)$ y el tiempo de ejecución paralelo se reduce teóricamente a $T_p = O(N^3 / P)$ con un \textit{span} de $S = O(N)$ (o $O(\log N)$ si se paraleliza también la reducción de la suma interna).
+\end{itemize}
+
+\begin{table}[h]
+\centering
+\caption{Comparativa de complejidad entre las versiones secuencial y paralela.}
+\vspace{0.4em}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+\textbf{Enfoque} & \textbf{Trabajo Total ($W$)} & \textbf{Tiempo en $P$ núcleos ($T_p$)} & \textbf{Memoria Auxiliar} \\ \midrule
+Secuencial Clásico & $O(N^3)$ & $O(N^3)$ & $O(1)$ \\
+Paralelo (Filas OpenMP) & $O(N^3)$ & $O(N^3 / P)$ & $O(P)$ (variables privadas) \\ \bottomrule
+\end{tabular}
+\end{table}
+
+\section{Implementación en C++ (Secuencial vs. Paralelo)}
+
+A continuación se presenta la transición del código fuente en lenguaje C++, pasando de la ejecución secuencial tradicional a la versión paralela mediante directivas de compilación OpenMP.
+
+\subsection{Versión Secuencial ($O(N^3)$)}
+
+\begin{lstlisting}[language=C++, caption=Implementación secuencial de la multiplicación de matrices.]
+#include <vector>
+
+void multiplicarSecuencial(const std::vector<std::vector<double>>& A,
+                           const std::vector<std::vector<double>>& B,
+                           std::vector<std::vector<double>>& C, int N) {
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            double suma = 0.0;
+            for (int k = 0; k < N; ++k) {
+                suma += A[i][k] * B[k][j];
+            }
+            C[i][j] = suma;
+        }
+    }
+}
+\end{lstlisting}
+
+\subsection{Versión Paralela en Memoria Compartida ($O(N^3 / P)$)}
+
+\begin{lstlisting}[language=C++, caption=Implementación paralela con OpenMP mediante particionamiento estático de filas.]
+#include <vector>
+#include <omp.h>
+
+void multiplicarParalelo(const std::vector<std::vector<double>>& A,
+                         const std::vector<std::vector<double>>& B,
+                         std::vector<std::vector<double>>& C, int N) {
+    // La directiva parallel for reparte las iteraciones del bucle 'i' entre los hilos.
+    // schedule(static) asigna bloques contiguos de filas para mejorar la localidad de cache.
+    #pragma omp parallel for schedule(static)
+    for (int i = 0; i < N; ++i) {
+        for (int j = 0; j < N; ++j) {
+            double suma = 0.0; // Variable privada por hilo: evita condiciones de carrera
+            for (int k = 0; k < N; ++k) {
+                suma += A[i][k] * B[k][j];
+            }
+            C[i][j] = suma;
+        }
+    }
+}
+\end{lstlisting}
+
+\section{Referencias IEEE}
+
+\begin{itemize}
+    \item \textbf{IEEE Computer Society — Technology Navigator:} \textit{Parallel Algorithms: Computational Models, Design Techniques, and Complexity}.
+    \item \textbf{Publicación Periódica:} \textit{IEEE Transactions on Parallel and Distributed Systems (TPDS)}, Institute of Electrical and Electronics Engineers (IEEE).
+    \item \textbf{Algoritmos de Memoria Distribuida (MPI):} Para arquitecturas sin memoria compartida, la literatura de IEEE documenta el \textbf{Algoritmo de Cannon} y \textbf{SUMMA} (\textit{Scalable Universal Matrix Multiplication Algorithm}), los cuales minimizan la latencia de red mediante el desplazamiento cíclico de submatrices en mallas bidimensionales de procesadores.
+\end{itemize}
+
+\end{document}
