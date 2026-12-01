@@ -32,3 +32,12 @@ P4/practica4
 P5/practica5
 P7/Cliente_Datagrama
 P7/Servidor_Datagrama
+
+# Ignorar logs y archivos temporales de compilación de LaTex
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+*.fls
+*.fdb_latexmk
