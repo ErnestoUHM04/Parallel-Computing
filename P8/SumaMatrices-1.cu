@@ -2,8 +2,6 @@
 #include<cuda_runtime.h>
 #include<device_launch_parameters.h>
 
-#define Tam 3
-
 __global__ void SumaMatriz(int *A, int *B, int *C, int tam)
 {
    // Intenta no usar printf - llamadas al sistema desde funciones en paralelo
@@ -16,10 +14,11 @@ __global__ void SumaMatriz(int *A, int *B, int *C, int tam)
 
 int main()
 {
+   int Tam = 3;
    int i,j;
-   int A[Tam][Tam]={{0,1,2},{3,4,5},{6,7,8}};
-   int B[Tam][Tam]={{0,1,2},{3,4,5},{6,7,8}};
-   int C[Tam][Tam]={{0,0,0},{0,0,0},{0,0,0}};
+   int A[3][3]={{0,1,2},{3,4,5},{6,7,8}};
+   int B[3][3]={{0,1,2},{3,4,5},{6,7,8}};
+   int C[3][3]={{0,0,0},{0,0,0},{0,0,0}};
    int *devA, *devB, *devC;
    dim3 HilosPorBloque(Tam*Tam);
    dim3 BloquesPorGrid(1);
