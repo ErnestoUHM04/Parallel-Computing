@@ -9,6 +9,8 @@
 //static const int TILE_SIZE = 5; // Tamaño del tile para la multiplicación de matrices en CUDA, se utiliza para definir la cantidad de hilos por bloque en cada dimensión
 // Para una matriz de N x N, se recomienda que TILE_SIZE sea un divisor de N para un mejor rendimiento
 
+#define TILE_SIZE 5
+
 /*
 Realizar un programa en lenguaje C con CUDA que multiplique dos
 matrices llamadas A y B de 10x10 cada una mediante hilos y bloques
@@ -32,10 +34,10 @@ almacenará en una matriz llamada C
 __global__ void MatrixMultiplication(float *A, float *B, float *C, int N) {
     // Definimos los bloques compartidos para almacenar los tiles de las matrices A y B
     // Así ahorramos accesos a memoria global, ya que los tiles se almacenan en memoria compartida más rápida
-    __shared__ float tile_A[5][5];
-    __shared__ float tile_B[5][5];
+    __shared__ float tile_A[TILE_SIZE][TILE_SIZE];
+    __shared__ float tile_B[TILE_SIZE][TILE_SIZE];
     
-    int TILE_SIZE = 5; // Definimos el tamaño del tile dentro del kernel, ya que no se pasa como parámetro
+    //int TILE_SIZE = 5; // Definimos el tamaño del tile dentro del kernel, ya que no se pasa como parámetro
 
     // Obtenemos las coordenadas del hilo dentro del bloque
     int tx = threadIdx.x;
@@ -78,7 +80,7 @@ __global__ void MatrixMultiplication(float *A, float *B, float *C, int N) {
 int main() {
     // Para trabajar con matrices de 10 X 10
     int N = 10;
-    int TILE_SIZE = 5;// Tamaño del tile para la multiplicación de matrices en CUDA, se utiliza para definir la cantidad de hilos por bloque en cada dimensión
+    //int TILE_SIZE = 5;// Tamaño del tile para la multiplicación de matrices en CUDA, se utiliza para definir la cantidad de hilos por bloque en cada dimensión
     // Para una matriz de N x N, se recomienda que TILE_SIZE sea un divisor de N para un mejor rendimiento
 
     // Primero declaramos el tamaño en bytes de cada matriz
