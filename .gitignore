@@ -32,6 +32,8 @@ P4/practica4
 P5/practica5
 P7/Cliente_Datagrama
 P7/Servidor_Datagrama
+P8/practica8
+P8/CppProperties.json
 
 # Ignorar logs y archivos temporales de compilación de LaTex
 *.aux
