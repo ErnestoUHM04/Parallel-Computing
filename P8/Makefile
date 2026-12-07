@@ -14,4 +14,4 @@ MultiplicacionMatrices: MultiplicacionMatrices.c
 	$(CC) $(CFLAGS) MultiplicacionMatrices.c -o MultiplicacionMatrices
 
 clean:
-	rm -f practica8 MultiplicacionMatrices matrices.txt
+	rm -f practica8 MultiplicacionMatrices matrices.txt salida_C.txt salida_CUDA.txt
