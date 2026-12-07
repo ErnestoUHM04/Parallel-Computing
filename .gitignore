@@ -41,3 +41,11 @@ P7/Servidor_Datagrama
 *.synctex.gz
 *.fls
 *.fdb_latexmk
+
+# Ignorar archivos de salida de compilación de C y CUDA
+*.o
+*.gch
+*.so
+*.a
+*.exp
+*.lib
