@@ -3,15 +3,25 @@
 #include <stdlib.h>
 #include <time.h>
 
-#define N 10
+#define N 1000
 
 void imprimirMatriz(float matriz[N][N], const char* nombre);
 
 int main()
 {
-    float A[N][N];
-    float B[N][N];
-    float C[N][N];
+    float (*A)[N] = malloc(sizeof(float) * N * N);
+    float (*B)[N] = malloc(sizeof(float) * N * N);
+    float (*C)[N] = malloc(sizeof(float) * N * N);
+
+    if (A == NULL || B == NULL || C == NULL) {
+        printf("Error al reservar memoria para las matrices\n");
+
+        free(A);
+        free(B);
+        free(C);
+
+        return 1;
+    }
 
     // Leemos las matrices A y B desde matrices.txt
     FILE* file = fopen("matrices.txt", "r");
@@ -54,10 +64,11 @@ int main()
             C[i][j] = 0.0f;
         }
     }
-
-    imprimirMatriz(A, "A");
-    imprimirMatriz(B, "B");
-    imprimirMatriz(C, "C antes de la multiplicacion");
+    if (N <= 10) {
+        imprimirMatriz(A, "A");
+        imprimirMatriz(B, "B");
+        imprimirMatriz(C, "C antes de la multiplicacion");
+	}
 
     // mediremos el tiempo justo antes de empezar la multiplicación de matrices
     clock_t inicio, fin;
@@ -78,16 +89,21 @@ int main()
 
     tiempo = ((double)(fin - inicio) / CLOCKS_PER_SEC) * 1000.0;
 
-    imprimirMatriz(C, "C despues de la multiplicacion");
+    if (N <= 10) {
+        imprimirMatriz(C, "C despues de la multiplicacion");
+	}
 
     // Guardamos la matriz de salida en el txt de igual manera
     file = fopen("salida_C.txt", "w");
 
-    if (file) {
-        fprintf(file, "Tiempo de ejecución CPU: %f ms\n", tiempo);
+    if (file == NULL) {
+        printf("Error al crear salida_C.txt\n");
+        return 1;
     }
 
-+   fprintf(file, "Matriz C:\n");
+    fprintf(file, "Tiempo de ejecución del CPU: %f ms\n", tiempo);
+
+    fprintf(file, "Matriz C:\n");
     for (int i = 0; i < N; i++) {
         for (int j = 0; j < N; j++) {
             fprintf(file, "%f ", C[i][j]);
@@ -97,6 +113,11 @@ int main()
     fprintf(file, "\n");
 
     fclose(file);
+
+	// Liberamos la memoria de las matrices
+    free(A);
+    free(B);
+    free(C);
 
     return 0;
 }
