@@ -79,7 +79,7 @@ __global__ void MatrixMultiplication(float *A, float *B, float *C, int N) {
 
 int main() {
     // Para trabajar con matrices de 10 X 10
-    int N = 10;
+    int N = 1000;
     //int TILE_SIZE = 5;// Tamaño del tile para la multiplicación de matrices en CUDA, se utiliza para definir la cantidad de hilos por bloque en cada dimensión
     // Para una matriz de N x N, se recomienda que TILE_SIZE sea un divisor de N para un mejor rendimiento
 
