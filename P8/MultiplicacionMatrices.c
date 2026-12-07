@@ -1,17 +1,17 @@
 // Version alterada de la original que nos dio el profe
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
-#define Filas 10
-#define Columnas 10
+#define N 10
 
-void imprimirMatriz(float matriz[Filas][Columnas], const char* nombre);
+void imprimirMatriz(float matriz[N][N], const char* nombre);
 
 int main()
 {
-    float A[Filas][Columnas];
-    float B[Filas][Columnas];
-    float C[Filas][Columnas];
+    float A[N][N];
+    float B[N][N];
+    float C[N][N];
 
     // Leemos las matrices A y B desde matrices.txt
     FILE* file = fopen("matrices.txt", "r");
@@ -22,8 +22,8 @@ int main()
     }
 
     // Leemos la matriz A
-    for (int i = 0; i < Filas; i++) {
-        for (int j = 0; j < Columnas; j++) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
             if (fscanf(file, "%f", &A[i][j]) != 1) {
                 printf("Error al leer la matriz A, posicion [%d][%d]\n", i, j);
                 fclose(file);
@@ -33,8 +33,8 @@ int main()
     }
 
     // Leemos la matriz B
-    for (int i = 0; i < Filas; i++) {
-        for (int j = 0; j < Columnas; j++) {
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
             if (fscanf(file, "%f", &B[i][j]) != 1) {
                 printf("Error al leer la matriz B, posicion [%d][%d]\n", i, j);
                 fclose(file);
@@ -49,8 +49,8 @@ int main()
     int i, j, k;
 
     // Inicializamos la matriz C con ceros
-    for (i = 0; i < Filas; i++) {
-        for (j = 0; j < Columnas; j++) {
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
             C[i][j] = 0.0f;
         }
     }
@@ -59,28 +59,56 @@ int main()
     imprimirMatriz(B, "B");
     imprimirMatriz(C, "C antes de la multiplicacion");
 
+    // mediremos el tiempo justo antes de empezar la multiplicación de matrices
+    clock_t inicio, fin;
+    double tiempo;
+
+    inicio = clock();
+
     // Multiplicacion de matrices
-    for (i = 0; i < Filas; i++) {
-        for (k = 0; k < Columnas; k++) {
-            for (j = 0; j < Filas; j++) {
+    for (i = 0; i < N; i++) {
+        for (k = 0; k < N; k++) {
+            for (j = 0; j < N; j++) {
                 C[i][k] += A[i][j] * B[j][k];
             }
         }
     }
 
+    fin = clock();
+
+    tiempo = ((double)(fin - inicio) / CLOCKS_PER_SEC) * 1000.0;
+
     imprimirMatriz(C, "C despues de la multiplicacion");
+
+    // Guardamos la matriz de salida en el txt de igual manera
+    file = fopen("salida_C.txt", "w");
+
+    if (file) {
+        fprintf(file, "Tiempo de ejecución CPU: %f ms\n", tiempo);
+    }
+
++   fprintf(file, "Matriz C:\n");
+    for (int i = 0; i < N; i++) {
+        for (int j = 0; j < N; j++) {
+            fprintf(file, "%f ", C[i][j]);
+        }
+        fprintf(file, "\n");
+    }
+    fprintf(file, "\n");
+
+    fclose(file);
 
     return 0;
 }
 
-void imprimirMatriz(float matriz[Filas][Columnas], const char* nombre)
+void imprimirMatriz(float matriz[N][N], const char* nombre)
 {
     int i, j;
 
     printf("\nMatriz %s\n", nombre);
 
-    for (i = 0; i < Filas; i++) {
-        for (j = 0; j < Columnas; j++) {
+    for (i = 0; i < N; i++) {
+        for (j = 0; j < N; j++) {
             printf("%f ", matriz[i][j]);
         }
         printf("\n");

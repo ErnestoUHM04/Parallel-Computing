@@ -95,8 +95,8 @@ int main() {
 
     // Inicializamos las matrices A y B con valores aleatorios
     for (int i = 0; i < N * N; i++) {
-        cpu_A[i] = (float)(rand() % 10);
-        cpu_B[i] = (float)(rand() % 10);
+        cpu_A[i] = (float)(rand() % 1000)/10.0f;
+        cpu_B[i] = (float)(rand() % 1000)/10.0f;
     }
 
     // Mostramos las matrices iniciales A y B
@@ -148,20 +148,54 @@ int main() {
     dim3 threadsPerBlock(TILE_SIZE, TILE_SIZE);
     dim3 numBlocks((N + TILE_SIZE - 1) / TILE_SIZE, (N + TILE_SIZE - 1) / TILE_SIZE);
 
+	// Antes de mandar llamar al kernel, podemos usar cudaEvent para medir el tiempo de ejecución del kernel en la GPU
+    cudaEvent_t inicio, fin;
+
+	cudaEventCreate(&inicio);
+	cudaEventCreate(&fin);
+
+	cudaEventRecord(inicio);
+
     // Llamamos al kernel para realizar la multiplicación de matrices en el dispositivo (GPU)
     MatrixMultiplication<<<numBlocks, threadsPerBlock>>>(gpu_A, gpu_B, gpu_C, N);
+    
+    cudaEventRecord(fin);
+    cudaEventSynchronize(fin);
+
+    float tiempo_ms = 0;
+    cudaEventElapsedTime(&tiempo_ms, inicio, fin);
+
+	// Mostramos el tiempo de ejecución del kernel en milisegundos
+    printf("Tiempo de ejecución del kernel: %f ms\n", tiempo_ms);
+
+    // Guardamos esta misma salida en un archivo txt
+    file = fopen("salida_CUDA.txt", "w");
+    if (file) {
+        fprintf(file, "Tiempo de ejecución del kernel: %f ms\n", tiempo_ms);
+    }
+
+    cudaEventDestroy(inicio);
+    cudaEventDestroy(fin);
 
     // Usamos cudaMemcpy para copiar la matriz C del dispositivo al host
     cudaMemcpy(cpu_C, gpu_C, bytes_C, cudaMemcpyDeviceToHost);
 
     // Mostramos la matriz resultante C
+    // Guardamos la matriz de salida en el txt de igual manera
     printf("Matriz C:\n");
+    fprintf(file, "Matriz C:\n");
     for (int i = 0; i < N; i++) {
-        for (int j = 0; j < N; j++)
+        for (int j = 0; j < N; j++) {
             printf("%f ", cpu_C[i * N + j]);
+            fprintf(file, "%f ", cpu_C[i * N + j]);
+        }
         printf("\n");
+        fprintf(file, "\n");
     }
     printf("\n");
+    fprintf(file, "\n");
+
+    fclose(file);
 
     // Liberamos la memoria del host (CPU)
     free(cpu_A);
