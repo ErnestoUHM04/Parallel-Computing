@@ -49,3 +49,7 @@ P7/Servidor_Datagrama
 *.a
 *.exp
 *.lib
+
+# Ignorar archivos de configuración de visual studio
+.vscode/
+.vs/
