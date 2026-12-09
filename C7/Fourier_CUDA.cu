@@ -5,10 +5,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <math.h>
+#include <errno.h>
+#include <limits.h>
 #include <cuda_runtime.h>
 
 // Parametros originales
-#define N 1000000000
 #define SALTO 0.1
 #define COLUMNAS 65
 #define PUNTOS (COLUMNAS - 1)
@@ -25,47 +26,46 @@
     } \
 } while (0)
 
-// Kernel: calcula los 100 armonicos en paralelo
-__global__ void calcularFourier(double *resultados)
+// Kernel: calcula N armonicos en paralelo
+__global__ void calcularFourier(double *resultados, int N)
 {
     // Cada bloque representa un valor de X
     int idx = blockIdx.x;
 
-    // Cada hilo calcula un armonico
+    // Cada hilo calcula varios armonicos si N es mayor que 128
     int tid = threadIdx.x;
-    int n = tid + 1;
 
     // Memoria compartida para la reduccion
     __shared__ double suma[128];
 
     double x = -PI + (idx * SALTO);
-    double AN = 0.0;
+    double suma_local = 0.0;
 
-    if (idx < PUNTOS && n <= N) {
-
-        double n2 = (double)n * n;
-        double n4 = n2 * n2;
-        double n5 = n4 * n;
-
+    if (idx < PUNTOS) {
         double pi2 = PI * PI;
         double pi4 = pi2 * pi2;
 
-        AN = (
-            2.0 * (
-                ((pi4 + 5.0) * n4
-                - 12.0 * pi2 * n2
-                + 24.0) * sin(PI * n)
-            )
-            + 4.0 * PI * n * (pi2 * n2 - 6.0)
-            * cos(PI * n)
-        ) / (5.0 * PI * n5);
+        for (long long n = tid + 1; n <= N; n += blockDim.x) {
+            double n2 = (double)n * n;
+            double n4 = n2 * n2;
+            double n5 = n4 * n;
 
-        // Bn = 0
-        suma[tid] = AN * cos(n * x);
+            double AN = (
+                2.0 * (
+                    ((pi4 + 5.0) * n4
+                    - 12.0 * pi2 * n2
+                    + 24.0) * sin(PI * n)
+                )
+                + 4.0 * PI * n * (pi2 * n2 - 6.0)
+                * cos(PI * n)
+            ) / (5.0 * PI * n5);
+
+            // Bn = 0
+            suma_local += AN * cos(n * x);
+        }
     }
-    else {
-        suma[tid] = 0.0;
-    }
+
+    suma[tid] = suma_local;
 
     __syncthreads();
 
@@ -88,10 +88,27 @@ __global__ void calcularFourier(double *resultados)
     }
 }
 
-int main()
+int main(int argc, char *argv[])
 {
+    if (argc != 2) {
+        fprintf(stderr, "Uso: %s N\n", argv[0]);
+        return 1;
+    }
+
+    char *fin_argumento;
+    errno = 0;
+    long valor_N = strtol(argv[1], &fin_argumento, 10);
+
+    if (errno != 0 || *fin_argumento != '\0' || valor_N <= 0 || valor_N > INT_MAX) {
+        fprintf(stderr, "N debe ser un entero entre 1 y %d.\n", INT_MAX);
+        return 1;
+    }
+
+    int N = (int)valor_N;
     double *d_resultados;
     double *h_resultados;
+
+    printf("Calculando %d armonicos...\n", N);
 
     // Reservar memoria en CPU
     h_resultados = (double*)malloc(
@@ -123,7 +140,7 @@ int main()
 	cudaEventRecord(inicio);
 
     // Ejecutar kernel
-    calcularFourier<<<bloques, hilos>>>(d_resultados);
+    calcularFourier<<<bloques, hilos>>>(d_resultados, N);
 
     cudaEventRecord(fin);
     cudaEventSynchronize(fin);
