@@ -104,11 +104,11 @@ int main(int argc, char *argv[])
         return 1;
     }
 
-    int N = (int)valor_N;
+    long int N = (long int)valor_N;
     double *d_resultados;
     double *h_resultados;
 
-    printf("Calculando %d armonicos...\n", N);
+    printf("Calculando %ld armonicos...\n", N);
 
     // Reservar memoria en CPU
     h_resultados = (double*)malloc(
@@ -140,7 +140,7 @@ int main(int argc, char *argv[])
 	cudaEventRecord(inicio);
 
     // Ejecutar kernel
-    calcularFourier<<<bloques, hilos>>>(d_resultados, N);
+    calcularFourier<<<bloques, hilos>>>(d_resultados, (int)N);
 
     cudaEventRecord(fin);
     cudaEventSynchronize(fin);
@@ -206,7 +206,7 @@ int main(int argc, char *argv[])
 
     printf("Calculo CUDA finalizado correctamente.\n");
     printf("Archivo generado: resultados_fourier.csv\n");
-    printf("Armonicos calculados: %d\n", N);
+    printf("Armonicos calculados: %ld\n", N);
     printf("Puntos calculados: %d\n", PUNTOS);
 
     return 0;
