@@ -8,7 +8,7 @@
 #include <cuda_runtime.h>
 
 // Parametros originales
-#define N 10000000
+#define N 1000000000
 #define SALTO 0.1
 #define COLUMNAS 65
 #define PUNTOS (COLUMNAS - 1)
