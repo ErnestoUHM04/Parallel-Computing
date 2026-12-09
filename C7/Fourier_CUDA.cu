@@ -8,7 +8,7 @@
 #include <cuda_runtime.h>
 
 // Parametros originales
-#define N 10000
+#define N 10000000
 #define SALTO 0.1
 #define COLUMNAS 65
 #define PUNTOS (COLUMNAS - 1)
@@ -114,8 +114,35 @@ int main()
     dim3 bloques(PUNTOS);
     dim3 hilos(128);
 
+    // Antes de mandar llamar al kernel, podemos usar cudaEvent para medir el tiempo de ejecución del kernel en la GPU
+    cudaEvent_t inicio, fin;
+
+	cudaEventCreate(&inicio);
+	cudaEventCreate(&fin);
+
+	cudaEventRecord(inicio);
+
     // Ejecutar kernel
     calcularFourier<<<bloques, hilos>>>(d_resultados);
+
+    cudaEventRecord(fin);
+    cudaEventSynchronize(fin);
+
+    float tiempo_ms = 0;
+    cudaEventElapsedTime(&tiempo_ms, inicio, fin);
+
+	// Mostramos el tiempo de ejecución del kernel en milisegundos
+    printf("Tiempo de ejecución del kernel: %f ms\n", tiempo_ms);
+
+    // Guardamos esta misma salida en un archivo txt
+    FILE* file = fopen("salida_CUDA.txt", "w");
+    if (file) {
+        fprintf(file, "Tiempo de ejecución del kernel: %f ms\n", tiempo_ms);
+    }
+
+    cudaEventDestroy(inicio);
+    cudaEventDestroy(fin);
+    fclose(file);
 
     CUDA_CHECK(cudaGetLastError());
     CUDA_CHECK(cudaDeviceSynchronize());
